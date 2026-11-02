@@ -1,0 +1,48 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  # Fiecare nod DW are propria bază de date (volum separat) și replică datele spre ceilalți doi.
+  dw1:
+    build: ./DwNode
+    environment:
+      NODE_ID: dw1
+      PEERS: http://dw2:8080,http://dw3:8080
+      DB_PATH: /data/dw1.db
+    volumes: ["dw1-data:/data"]
+    ports: ["5001:8080"]
+
+  dw2:
+    build: ./DwNode
+    environment:
+      NODE_ID: dw2
+      PEERS: http://dw1:8080,http://dw3:8080
+      DB_PATH: /data/dw2.db
+    volumes: ["dw2-data:/data"]
+    ports: ["5002:8080"]
+
+  dw3:
+    build: ./DwNode
+    environment:
+      NODE_ID: dw3
+      PEERS: http://dw1:8080,http://dw2:8080
+      DB_PATH: /data/dw3.db
+    volumes: ["dw3-data:/data"]
+    ports: ["5003:8080"]
+
+  proxy:
+    build: ./Proxy
+    environment:
+      BACKENDS: http://dw1:8080,http://dw2:8080,http://dw3:8080
+      REDIS: redis:6379
+      LB_ALGORITHM: round-robin        # sau: least-connections, random
+      CACHE_TTL_SECONDS: 30
+      MAX_CONNECTIONS_PER_CLIENT: 20
+    ports: ["8080:8080"]
+    depends_on: [redis, dw1, dw2, dw3]
+
+volumes:
+  dw1-data:
+  dw2-data:
+  dw3-data:

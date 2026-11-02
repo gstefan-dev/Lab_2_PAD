@@ -1,0 +1,52 @@
+### Cereri pentru Rider: apasă ▶ de lângă fiecare cerere, în ordine.
+@proxy = http://localhost:8080
+
+### 1. Creare item prin proxy (nota 5-6) – id-ul e salvat automat pentru cererile următoare
+POST {{proxy}}/api/items
+Content-Type: application/json
+
+{ "name": "Kick sample", "value": "128 BPM" }
+
+> {% client.global.set("id", response.body.id); %}
+
+### 2. GET de 2 ori → prima dată X-Cache: MISS, a doua oară X-Cache: HIT (nota 8)
+GET {{proxy}}/api/items/{{id}}
+
+### 3. Lista – rulează de mai multe ori și urmărește header-ul X-Node (round-robin, nota 7)
+GET {{proxy}}/api/items
+
+### 4. Update → invalidează lista din cache, pune item-ul nou în cache
+PUT {{proxy}}/api/items/{{id}}
+Content-Type: application/json
+
+{ "name": "Kick sample", "value": "140 BPM" }
+
+### 5. Ștergere
+DELETE {{proxy}}/api/items/{{id}}
+
+### 6. Cereri invalide → 400 (nota 9)
+POST {{proxy}}/api/items
+Content-Type: application/json
+
+{ "name": "" }
+
+### 7. JSON stricat → 400
+POST {{proxy}}/api/items
+Content-Type: application/json
+
+{ "name":
+
+### 8. Item inexistent → 404
+GET {{proxy}}/api/items/nu-exista
+
+### 9. Starea smart-proxy-ului: noduri UP/DOWN, conexiuni active, clienți (nota 9)
+GET {{proxy}}/proxy/stats
+
+### 10. Comparare directă a nodurilor (inclusiv tombstone-uri) – trebuie să fie identice (nota 10)
+GET http://localhost:5001/internal/items
+
+###
+GET http://localhost:5002/internal/items
+
+###
+GET http://localhost:5003/internal/items
